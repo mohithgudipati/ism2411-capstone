@@ -35,3 +35,34 @@ print("\nExact duplicate rows:", df.duplicated().sum())
 # Observation 5: There are duplicate rows in the dataset
 # Observation 6:Resolution Hours max is 9999 and is a placeholder
 # Observation 7: Some categories have typos, "Netwrok" and "hard ware", plus inconsistent capitals and spaces.
+
+# ── 2. CLEAN ──────────────────────────────────────────────────
+# Exercise 3: standardize column names and fix dates
+
+# Standardize column names (lowercase and underscores)
+# Reason: spaces and capitals make columns harder to call in the code
+df.columns = df.columns.str.lower().str.replace(" ", "_")
+
+#Parse opened_date; format="mixed" handles values typed another way
+#Reason: a plain parse would turn valid dates in a second format into blanks
+df["opened_date"] = pd.to_datetime(df["opened_date"], errors="coerce", format="mixed")
+print("\nUnparseable or missing opened_date:", df["opened_date"].isna().sum())
+
+# Drop rows without actual date
+# Reason: a ticket with no date can't be placed in a chart
+df = df.dropna(subset=["opened_date"])
+print("Shape after dropping bad dates:", df.shape)
+
+# Exercise 4: convert billed_amount from text to numbers
+
+# Take out $ and , then convert to float, for example -$45.00 becomes -45.0
+#Reason: Charts use numbers not text.
+df["billed_amount"] = df["billed_amount"].str.replace("$", "", regex=False)
+df["billed_amount"] = df["billed_amount"].str.replace(",", "", regex=False).astype(float)
+
+# Negatives are credits for missed deadlines (High: 8 hrs, Critical: 4 hrs), so we keep them
+# Reason: they are real business events, not errors; we only inspect them here
+negatives = df[df["billed_amount"] < 0]
+print("\nNegative billed_amount rows:", len(negatives))
+print("Total of negatives:", negatives["billed_amount"].sum())
+print(df["billed_amount"].describe())
