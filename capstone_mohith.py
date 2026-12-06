@@ -212,3 +212,41 @@ plt.savefig("charts/q2_credits_by_category.png", dpi=150, bbox_inches="tight")
 plt.show()
 
 # Finding: The billing follows the deadline rule cleanly, 722 out of 723 of the credits were actually correct. The one error was a 127.47$ credit on the High ticket was logged at 0 hours. There is a problem with the cost percentages though. Total credits were 111,066$ and Network was a large contributor at 37,527$ as well as security at 37,330. Both of these categories caused 67% of the cost, even though Security had the fewest tickets of all categories. Critical tickets missed the 4-hour deadline a staggering 84% of the time.
+
+
+# ── 7. BUSINESS QUESTION 3 ────────────────────────────────────
+#Question: How did monthly ticket volume change over the year, and what drove the spike in the fall?
+
+monthly_tickets = df["month"].value_counts().sort_index()
+monthly_average = monthly_tickets.mean()
+print("\nQ3 - Average tickets per month:", round(monthly_average, 1))
+print("Q3 - Busiest month:", monthly_tickets.idxmax(), "with", monthly_tickets.max(), "tickets")
+
+# Compare Sep-Oct with the rest of the year, per month, by category
+# Reason: Sep-Oct is 2 months and the rest is 10, so divide to compare fairly
+fall = df[(df["month"] == 9) | (df["month"] == 10)]
+rest = df[(df["month"] != 9) & (df["month"] != 10)]
+fall_per_month = fall["category"].value_counts() / 2
+rest_per_month = rest["category"].value_counts() / 10
+category_change = (fall_per_month - rest_per_month).sort_values(ascending=False)
+print("\nQ3 - Extra tickets per month in Sep-Oct vs the rest of the year:")
+print(category_change.round(1))
+
+print("\nQ3 - Median resolution hours by month:")
+print(df.groupby("month")["resolution_hours"].median())
+
+plt.figure(figsize=(10, 5))
+plt.plot(monthly_tickets.index, monthly_tickets.values, marker="o", color="steelblue")
+plt.axhline(monthly_average, color="gray", linestyle="--", label="Monthly average")
+plt.axvspan(8.5, 10.5, color="darkorange", alpha=0.2, label="Sep-Oct spike")
+plt.xticks(range(1, 13), ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                          "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"])
+plt.title("Network and Hardware Problems Drove a Sep-Oct Ticket Spike")
+plt.xlabel("Month (2025)")
+plt.ylabel("Number of Tickets")
+plt.legend()
+plt.tight_layout()
+plt.savefig("charts/q3_monthly_tickets.png", dpi=150, bbox_inches="tight")
+plt.show()
+
+# Finding: The monthly ticket volume averaged about 408 per month. In September though this went up to 568 which is 39% above the average and in October was 509 which is 25% above the average. We can see that Network went up +92 per month and Hardware went up +57 per month which accounted for a dominating 95% of the extra volume. The median fix time during the fall went on between 6.2 and 6.4 hours vs the 3.5 to 4.5 hours the rest of the year. If the company were to add Network and Hardware staff before the fall it would prevent the slowdown.
