@@ -8,7 +8,7 @@ Business Questions:
   2. Do the deadline credits actually follow the rule, and which of the individual categories cost the most in credits?
   3. How did the monthly ticket amounts change as the year progressed and what happened in the fall?
 
-  AI Disclosure: I used AI to help me in corectl wording my findings and to help me setup for the lab.
+  AI Disclosure: I used AI to help me in corectly wording my findings for each of the business questions and to help me setup for the lab.
 """
 import pandas as pd
 import matplotlib.pyplot as plt
