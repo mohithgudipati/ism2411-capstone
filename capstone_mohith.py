@@ -5,7 +5,7 @@ Date: December 6th 2026
 
 Business Questions:
   1. Which of the support channels has the highest satisfaction among clients and works the fastest?
-  2. Is the IT company billing everything correctly?
+  2. Do the deadline credits actually follow the rule, and which of the individual categories cost the most in credits?
   3. How did the monthly ticket amounts change as the year progressed and what happened in the fall?
 """
 import pandas as pd
@@ -139,3 +139,76 @@ print("\nTickets by day of week:")
 print(df["day_of_week"].value_counts())
 print("\nTickets by month:")
 print(df["month"].value_counts().sort_index())
+
+
+# ── 5. BUSINESS QUESTION 1 ────────────────────────────────────
+# Question: Which support channel has the highest client satisfaction, and is it also the fastest?
+
+#Leave out tickets that are unknown.
+# Reason: the company can't act on a channel that is unidentifiable.
+known_channels = df[df["channel"] != "Unknown"]
+
+channel_satisfaction = known_channels.groupby("channel")["satisfaction"].mean().sort_values(ascending=False)
+channel_speed = known_channels.groupby("channel")["resolution_hours"].median().sort_values()
+
+print("\nQ1 - Average satisfaction by channel:")
+print(channel_satisfaction)
+print("\nQ1 - Median resolution hours by channel:")
+print(channel_speed)
+print("\nQ1 - Tickets by channel:")
+print(known_channels["channel"].value_counts())
+
+plt.figure(figsize=(8, 5))
+bars = plt.bar(channel_satisfaction.index, channel_satisfaction.values,
+               color=["darkorange", "steelblue", "steelblue", "steelblue"])
+plt.bar_label(bars, fmt="%.2f")
+plt.title("Chat Has the Happiest Clients and the Fastest Fixes")
+plt.xlabel("Support Channel")
+plt.ylabel("Average Satisfaction Score (1-5)")
+plt.ylim(0, 5)
+plt.tight_layout()
+plt.savefig("charts/q1_satisfaction_by_channel.png", dpi=150, bbox_inches="tight")
+plt.show()
+
+#My Finding: Chat has the highest satisfaction of 4.51 compared to 4.12 and 4.17 for the other channels. It also has the fastest median fix time of 3.6 hours compared to 5.0 hours for the Phone. Despite this Phone has the most tickets of 1463 so getting clients to Chat would raise satisfaction rates. 
+
+
+# ── 6. BUSINESS QUESTION 2 ────────────────────────────────────
+# Question: Do the deadline credits follow the stated rule, and which of the categories cost the most in credits?
+
+correct_credits = (df["missed_deadline"] & df["got_credit"]).sum()
+missing_credits = (df["missed_deadline"] & (df["got_credit"] == False)).sum()
+wrong_credits = (df["got_credit"] & (df["missed_deadline"] == False)).sum()
+print("\nQ2 - Correct credits:", correct_credits)
+print("Q2 - Late tickets with no credit:", missing_credits)
+print("Q2 - Credits on tickets that met the deadline:", wrong_credits)
+
+# look at the incorrect credit to see why it happened
+print("\nQ2 - Incorrect credit details:")
+print(df[df["got_credit"] & (df["missed_deadline"] == False)][["ticket_id", "priority", "resolution_hours", "billed_amount"]])
+
+#where the credit money goes
+credits = df[df["got_credit"]]
+credit_by_category = credits.groupby("category")["billed_amount"].sum().abs().sort_values(ascending=False)
+print("\nQ2 - Total credits issued:", round(abs(credits["billed_amount"].sum()), 2))
+print("Q2 - Credit dollars by category:")
+print(credit_by_category)
+
+# How often High and Critical tickets miss their deadline
+deadline_tickets = df[(df["priority"] == "High") | (df["priority"] == "Critical")]
+print("\nQ2 - Share of tickets that missed the deadline, by priority:")
+print(deadline_tickets.groupby("priority")["missed_deadline"].mean())
+
+plt.figure(figsize=(9, 5))
+bars = plt.bar(credit_by_category.index, credit_by_category.values,
+               color=["darkorange"] + ["steelblue"] * (len(credit_by_category) - 1))
+plt.bar_label(bars, fmt="$%.0f")
+plt.title("Network and Security Tickets Cause Two-Thirds of Deadline Credits")
+plt.xlabel("Ticket Category")
+plt.ylabel("Total Credits Issued ($)")
+plt.xticks(rotation=30)
+plt.tight_layout()
+plt.savefig("charts/q2_credits_by_category.png", dpi=150, bbox_inches="tight")
+plt.show()
+
+# Finding: The billing follows the deadline rule cleanly, 722 out of 723 of the credits were actually correct. The one error was a 127.47$ credit on the High ticket was logged at 0 hours. There is a problem with the cost percentages though. Total credits were 111,066$ and Network was a large contributor at 37,527$ as well as security at 37,330. Both of these categories caused 67% of the cost, even though Security had the fewest tickets of all categories. Critical tickets missed the 4-hour deadline a staggering 84% of the time.
