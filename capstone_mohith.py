@@ -66,3 +66,44 @@ negatives = df[df["billed_amount"] < 0]
 print("\nNegative billed_amount rows:", len(negatives))
 print("Total of negatives:", negatives["billed_amount"].sum())
 print(df["billed_amount"].describe())
+
+
+# Exercise 5: fix individual category typos and blanks
+
+# Clean case and spaces first, then map the two misspellings value_counts() revealed
+#Reason:.str.title() alone leaves "Netwrok" and "Hard Ware" as their own separate categories
+df["category"] = df["category"].str.strip().str.title()
+df["category"] = df["category"].replace({"Netwrok": "Network", "Hard Ware": "Hardware"})
+print("\nCategory after cleaning:")
+print(df["category"].value_counts())
+
+#Fill blank channel with "Unknown"
+# Reason: 120 tickets are still real tickets; dropping them would decrease every total
+df["channel"] = df["channel"].fillna("Unknown")
+
+#Leave blank satisfaction as is
+# Reason: a blank here just means the survey was skipped so changing it would be falsfying data and pandas averages ignore blanks automatically
+print("\nTickets with no satisfaction score:", df["satisfaction"].isna().sum())
+
+#Exercise 6: remove impossible values and duplicates
+
+#Inspect extremes before removing anything
+print("\nLargest resolution_hours:")
+print(df["resolution_hours"].sort_values(ascending=False).head(10))
+print("Rows with 0 resolution_hours:", (df["resolution_hours"] == 0).sum())
+
+#Remove the 9999 placeholder
+# Reason: no ticket takes 9,999 hours (about 14 months); it is a typed placeholder
+df = df[df["resolution_hours"] != 9999]
+
+# Keep the 20 tickets with 0 resolution_hours
+# Reason: a ticket can be closed within minutes so 0 is possiblew while 9999 is not.
+
+# Remove exact duplicate rows
+# Reason: the same ticket entered would be billed twice as well
+rows_before = len(df)
+df = df.drop_duplicates()
+print("\nDuplicate rows removed:", rows_before - len(df))
+print("Ticket IDs still repeated:", df["ticket_id"].duplicated().sum())
+print("Clean shape:", df.shape)
+print(df["resolution_hours"].describe())
