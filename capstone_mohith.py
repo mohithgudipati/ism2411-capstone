@@ -4,9 +4,9 @@ Author: Mohith Gudipati
 Date: December 6th 2026
 
 Business Questions:
-  1.
-  2. 
-  3.
+  1. Which of the support channels has the highest satisfaction among clients and works the fastest?
+  2. Is the IT company billing everything correctly?
+  3. How did the monthly ticket amounts change as the year progressed and what happened in the fall?
 """
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -107,3 +107,35 @@ print("\nDuplicate rows removed:", rows_before - len(df))
 print("Ticket IDs still repeated:", df["ticket_id"].duplicated().sum())
 print("Clean shape:", df.shape)
 print(df["resolution_hours"].describe())
+
+# ── 3. DERIVED COLUMNS ────────────────────────────────────────
+df["month"] = df["opened_date"].dt.month
+df["quarter"] = df["opened_date"].dt.quarter
+df["day_of_week"] = df["opened_date"].dt.day_name()
+
+# Flag tickets that got a deadline credit (negative billed_amount)
+df["got_credit"] = df["billed_amount"] < 0
+
+# Flag tickets that missed their deadline, using the card's rule
+# Reason: High tickets must be fixed in 8 hours and Critical in 4; Low and Medium have no deadline
+df["missed_deadline"] = ((df["priority"] == "High") & (df["resolution_hours"] > 8)) | (
+    (df["priority"] == "Critical") & (df["resolution_hours"] > 4)
+)
+
+# Check that credits follow the card's rule
+print("\nTickets that missed the deadline:", df["missed_deadline"].sum())
+print("Tickets that got a credit:", df["got_credit"].sum())
+print("Missed the deadline but no credit:", (df["missed_deadline"] & (df["got_credit"] == False)).sum())
+print("Got a credit but met the deadline:", (df["got_credit"] & (df["missed_deadline"] == False)).sum())
+
+# ── 4. DESCRIPTIVE SUMMARY ───────────────────────────────────
+print("\nDescriptive stats (clean):")
+print(df.describe())
+print("\nTickets by category:")
+print(df["category"].value_counts())
+print("\nTotal billed by category:")
+print(df.groupby("category")["billed_amount"].sum().sort_values(ascending=False))
+print("\nTickets by day of week:")
+print(df["day_of_week"].value_counts())
+print("\nTickets by month:")
+print(df["month"].value_counts().sort_index())
