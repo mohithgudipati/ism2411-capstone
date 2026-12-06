@@ -7,6 +7,8 @@ Business Questions:
   1. Which of the support channels has the highest satisfaction among clients and works the fastest?
   2. Do the deadline credits actually follow the rule, and which of the individual categories cost the most in credits?
   3. How did the monthly ticket amounts change as the year progressed and what happened in the fall?
+
+  AI Disclosure: I used AI to help me in corectl wording my findings and to help me setup for the lab.
 """
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -27,8 +29,8 @@ for col in ["Category", "Priority", "Channel", "Client Size"]:
 
 print("\nExact duplicate rows:", df.duplicated().sum())
 
-# ── DATA QUALITY ISSUES OBSERVED (fill in after running) ──────
-# Observation 1: column titles have spaces and capitlized
+# ── DATA QUALITY ISSUES OBSERVED
+# Observation 1: column titles have spaces and capitalized
 # Observation 2: Opened date is stored as string in the code and 27 of the values are missing
 # Observation 3: Billed amount is a string with $ and has negative values
 # Observation 4:Channel has 120 blanks and Satisfaction has 702 blanks
@@ -37,7 +39,6 @@ print("\nExact duplicate rows:", df.duplicated().sum())
 # Observation 7: Some categories have typos, "Netwrok" and "hard ware", plus inconsistent capitals and spaces.
 
 # ── 2. CLEAN ──────────────────────────────────────────────────
-# Exercise 3: standardize column names and fix dates
 
 # Standardize column names (lowercase and underscores)
 # Reason: spaces and capitals make columns harder to call in the code
@@ -53,7 +54,6 @@ print("\nUnparseable or missing opened_date:", df["opened_date"].isna().sum())
 df = df.dropna(subset=["opened_date"])
 print("Shape after dropping bad dates:", df.shape)
 
-# Exercise 4: convert billed_amount from text to numbers
 
 # Take out $ and , then convert to float, for example -$45.00 becomes -45.0
 #Reason: Charts use numbers not text.
@@ -67,9 +67,6 @@ print("\nNegative billed_amount rows:", len(negatives))
 print("Total of negatives:", negatives["billed_amount"].sum())
 print(df["billed_amount"].describe())
 
-
-# Exercise 5: fix individual category typos and blanks
-
 # Clean case and spaces first, then map the two misspellings value_counts() revealed
 #Reason:.str.title() alone leaves "Netwrok" and "Hard Ware" as their own separate categories
 df["category"] = df["category"].str.strip().str.title()
@@ -82,10 +79,9 @@ print(df["category"].value_counts())
 df["channel"] = df["channel"].fillna("Unknown")
 
 #Leave blank satisfaction as is
-# Reason: a blank here just means the survey was skipped so changing it would be falsfying data and pandas averages ignore blanks automatically
+# Reason: a blank here just means the survey was skipped so changing it would be falsifying data and pandas averages ignore blanks automatically
 print("\nTickets with no satisfaction score:", df["satisfaction"].isna().sum())
 
-#Exercise 6: remove impossible values and duplicates
 
 #Inspect extremes before removing anything
 print("\nLargest resolution_hours:")
@@ -97,10 +93,10 @@ print("Rows with 0 resolution_hours:", (df["resolution_hours"] == 0).sum())
 df = df[df["resolution_hours"] != 9999]
 
 # Keep the 20 tickets with 0 resolution_hours
-# Reason: a ticket can be closed within minutes so 0 is possiblew while 9999 is not.
+# Reason: a ticket can be closed within minutes so 0 is possible while 9999 is not.
 
 # Remove exact duplicate rows
-# Reason: the same ticket entered would be billed twice as well
+# Reason: the same ticket entered twicewould be billed twice as well
 rows_before = len(df)
 df = df.drop_duplicates()
 print("\nDuplicate rows removed:", rows_before - len(df))
@@ -250,3 +246,8 @@ plt.savefig("charts/q3_monthly_tickets.png", dpi=150, bbox_inches="tight")
 plt.show()
 
 # Finding: The monthly ticket volume averaged about 408 per month. In September though this went up to 568 which is 39% above the average and in October was 509 which is 25% above the average. We can see that Network went up +92 per month and Hardware went up +57 per month which accounted for a dominating 95% of the extra volume. The median fix time during the fall went on between 6.2 and 6.4 hours vs the 3.5 to 4.5 hours the rest of the year. If the company were to add Network and Hardware staff before the fall it would prevent the slowdown.
+
+
+# ── 8. SAVE CLEAN DATA ────────────────────────────────────────
+df.to_csv("data/clean_data.csv", index=False)
+print("\nCapstone complete. Clean data saved to data/clean_data.csv")
